@@ -224,6 +224,18 @@ async function boot(){
       local: c.country==='US' && DFW.test((c.name||'')+' '+((c.alt_names||[]).join(' '))),
       network: c.network||'', alt:(c.alt_names||[])[0]||''
     }));
+    // Extra DFW-local feeds that live as separate streams (not their own catalog channel)
+    ALL.push({
+      id:'nbc5-dfw-news', name:'NBC 5 DFW News', logo:'',
+      country:'US', cats:['News'], flag:'🇺🇸', countryName:'United States',
+      url:'https://amg00884-nbcuniversal-dfwnews-xumo-r5in7.amagi.tv/playlist.m3u8',
+      state:'unknown', local:true, network:'NBC', alt:'Dallas–Fort Worth 24/7 news'
+    },{
+      id:'dallas-cowboys-cheer', name:'Dallas Cowboys Cheerleaders', logo:'',
+      country:'US', cats:['Entertainment'], flag:'🇺🇸', countryName:'United States',
+      url:'https://jmp2.uk/plu-64e87c6b28cec700088ceb55.m3u8',
+      state:'unknown', local:true, network:'', alt:'Dallas'
+    });
     buildChips();
     [...el.countrySeg.children].forEach(b=>b.onclick=()=>{countrySel=b.dataset.c;
       [...el.countrySeg.children].forEach(x=>x.classList.toggle('on',x===b));selIdx=0;render();});
