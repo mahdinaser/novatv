@@ -214,13 +214,14 @@ async function boot(){
     for(const s of streams){ if(!s.channel||!s.url) continue; (sByCh[s.channel]=sByCh[s.channel]||[]).push(s.url); }
     const pick=urls=>{ const https=urls.filter(u=>u.startsWith('https')); const m3u8=(https.length?https:urls).filter(u=>u.includes('.m3u8')); return (m3u8[0]||https[0]||urls[0]); };
     // US local affiliates are identifiable by their broadcast call sign (KXAS, WFAA, KDFW…)
-    const LOCAL=/^[KW][A-Z]{2,3}([\s\d.\-]|$)/;
+    // "Local" = Dallas–Fort Worth broadcast stations only (matched by DFW call signs)
+    const DFW=/\b(KDFW|KXAS|WFAA|KTVT|KERA|KTXA|KDAF|KSTR|KXTX|KFWD|KDFI|KMPX|KDTN|KPXD|KAZD|KUVN|KFWD|KDTX)\b/i;
     ALL = channels.filter(c=>!c.is_nsfw && sByCh[c.id] && (c.country==='US'||c.country==='UK')).map(c=>({
       id:c.id,name:c.name,logo:c.logo,country:c.country,
       cats:(c.categories||[]).map(id=>catName[id]).filter(Boolean),
       flag:(co[c.country]||{}).flag||(c.country==='UK'?'🇬🇧':'🌐'), countryName:(co[c.country]||{}).name||c.country,
       url:pick(sByCh[c.id]), state:'unknown',
-      local: c.country==='US' && LOCAL.test(c.name),
+      local: c.country==='US' && DFW.test((c.name||'')+' '+((c.alt_names||[]).join(' '))),
       network: c.network||'', alt:(c.alt_names||[])[0]||''
     }));
     buildChips();
@@ -248,7 +249,7 @@ function matches(){
 }
 function buildChips(){
   const cats=['News','Sports','Movies','Entertainment','Documentary','Music','Kids','Lifestyle','Business','Comedy','Weather'].filter(cat=>ALL.some(c=>c.cats.includes(cat)));
-  const items=[{k:'all',l:'All'},{k:'local',l:'📍 Local'},{k:'fav',l:`⭐ Favorites${favSet.size?` (${favSet.size})`:''}`},...cats.map(c=>({k:c,l:c}))];
+  const items=[{k:'all',l:'All'},{k:'local',l:'📍 DFW Local'},{k:'fav',l:`⭐ Favorites${favSet.size?` (${favSet.size})`:''}`},...cats.map(c=>({k:c,l:c}))];
   el.chips.innerHTML=items.map(it=>`<button class="chip ${activeFilter===it.k?'on':''}" data-k="${it.k}">${it.l}</button>`).join('');
   [...el.chips.children].forEach(b=>b.onclick=()=>{activeFilter=b.dataset.k;buildChips();selIdx=0;render();});
 }
@@ -274,7 +275,7 @@ function renderList(){
       <div class="ch ${i===selIdx?'sel':''}" data-i="${i}">
         ${c.logo?`<img class="logo" src="${c.logo}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'logo',textContent:'${(c.name[0]||'?').replace(/[^A-Za-z0-9]/g,'')||'?'}'}))">`
                 :`<div class="logo">${(c.name[0]||'?')}</div>`}
-        <div class="info"><div class="nm">${statusDot(c)}${c.flag} ${escapeHtml(c.name)}${c.network?` <span style="font-size:10px;color:#ffd27a;border:1px solid #5a4a25;border-radius:6px;padding:1px 5px;vertical-align:middle">${escapeHtml(c.network)}</span>`:''}${c.local?' <span style="font-size:10px;color:#39d0ff;border:1px solid #2c4763;border-radius:6px;padding:1px 5px;vertical-align:middle">LOCAL</span>':''}</div><div class="sub">${escapeHtml(c.network?(c.network+(c.alt?' · '+c.alt:'')):(c.cats.slice(0,3).join(' · ')||c.countryName))}</div></div>
+        <div class="info"><div class="nm">${statusDot(c)}${c.flag} ${escapeHtml(c.name)}${c.network?` <span style="font-size:10px;color:#ffd27a;border:1px solid #5a4a25;border-radius:6px;padding:1px 5px;vertical-align:middle">${escapeHtml(c.network)}</span>`:''}${c.local?' <span style="font-size:10px;color:#39d0ff;border:1px solid #2c4763;border-radius:6px;padding:1px 5px;vertical-align:middle">DFW</span>':''}</div><div class="sub">${escapeHtml(c.network?(c.network+(c.alt?' · '+c.alt:'')):(c.cats.slice(0,3).join(' · ')||c.countryName))}</div></div>
         <button class="star ${favSet.has(c.id)?'on':''}" title="Favorite">${favSet.has(c.id)?'★':'☆'}</button>
       </div>`).join('');
   }
